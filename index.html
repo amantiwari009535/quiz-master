@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz Master</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d1a;
+      --surface: #13132a;
+      --card: #1a1a35;
+      --border: #2a2a50;
+      --accent: #7c5cfc;
+      --accent2: #a78bfa;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #eab308;
+      --text: #e2e8f0;
+      --muted: #8892a4;
+      --radius: 14px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .screen { display: none; width: 100%; max-width: 700px; }
+    .screen.active { display: block; }
+
+    /* ── HOME ── */
+    .home-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(2.2rem, 6vw, 3.4rem);
+      font-weight: 700;
+      color: var(--accent2);
+      text-align: center;
+      letter-spacing: -1px;
+      margin-bottom: 6px;
+    }
+    .home-sub {
+      text-align: center;
+      color: var(--muted);
+      font-size: 1rem;
+      margin-bottom: 36px;
+    }
+    .section-label {
+      text-align: center;
+      font-size: .7rem;
+      letter-spacing: .2em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+    .categories {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+    .cat-btn {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 12px;
+      font-size: 1rem;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color .2s, background .2s, transform .1s;
+      text-align: center;
+    }
+    .cat-btn:hover { background: #20204a; border-color: var(--accent); }
+    .cat-btn.selected { border-color: var(--accent); background: #1e1b4b; color: var(--accent2); }
+    .cat-icon { font-size: 1.4rem; margin-bottom: 4px; }
+
+    .start-btn {
+      width: 100%;
+      padding: 18px;
+      background: var(--accent);
+      border: none;
+      border-radius: var(--radius);
+      color: #fff;
+      font-size: 1.05rem;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: .3px;
+      transition: background .2s, transform .1s;
+    }
+    .start-btn:hover { background: #6d48ef; }
+    .start-btn:active { transform: scale(.98); }
+
+    /* ── QUIZ ── */
+    .quiz-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      gap: 12px;
+    }
+    .q-meta {
+      font-size: .78rem;
+      color: var(--muted);
+      font-family: 'Space Grotesk', sans-serif;
+      white-space: nowrap;
+    }
+    .q-meta span { color: var(--accent2); font-weight: 700; }
+
+    /* timer */
+    .timer-ring-wrap { position: relative; width: 54px; height: 54px; flex-shrink: 0; }
+    .timer-ring-wrap svg { transform: rotate(-90deg); }
+    .timer-track { fill: none; stroke: var(--border); stroke-width: 4; }
+    .timer-arc  { fill: none; stroke: var(--accent2); stroke-width: 4; stroke-linecap: round;
+                   stroke-dasharray: 138; stroke-dashoffset: 0; transition: stroke-dashoffset .9s linear, stroke .3s; }
+    .timer-num {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      font-family: 'Space Grotesk', sans-serif; font-size: 1rem; font-weight: 700; color: var(--text);
+    }
+
+    .progress-bar-wrap { flex: 1; height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; }
+    .progress-bar { height: 100%; background: var(--accent); border-radius: 99px; transition: width .3s; }
+
+    .question-card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      margin-bottom: 18px;
+    }
+    .q-number { font-size: .72rem; color: var(--accent2); font-family: 'Space Grotesk', sans-serif;
+                letter-spacing: .15em; text-transform: uppercase; margin-bottom: 10px; }
+    .q-text { font-size: 1.15rem; font-family: 'Space Grotesk', sans-serif; font-weight: 600; line-height: 1.5; }
+
+    .options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; }
+    .opt-btn {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      color: var(--text);
+      font-size: .95rem;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color .15s, background .15s;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .opt-btn:hover:not([disabled]) { border-color: var(--accent); background: #1e1b4b; }
+    .opt-btn.correct { border-color: var(--green); background: #052e16; color: #86efac; }
+    .opt-btn.wrong   { border-color: var(--red);   background: #450a0a; color: #fca5a5; }
+    .opt-btn[disabled] { cursor: default; }
+    .opt-letter {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--border); display: flex; align-items: center; justify-content: center;
+      font-size: .78rem; font-weight: 700; flex-shrink: 0; font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .feedback-row { display: flex; align-items: center; gap: 10px; min-height: 28px; margin-bottom: 6px; }
+    .feedback-text { font-size: .9rem; font-weight: 600; font-family: 'Space Grotesk', sans-serif; }
+    .feedback-text.ok  { color: var(--green); }
+    .feedback-text.bad { color: var(--red); }
+    .next-btn {
+      background: var(--accent); border: none; border-radius: 10px; color: #fff;
+      padding: 13px 28px; font-size: .95rem; font-family: 'Space Grotesk', sans-serif; font-weight: 700;
+      cursor: pointer; transition: background .2s; display: none;
+    }
+    .next-btn:hover { background: #6d48ef; }
+    .quiz-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+    /* ── RESULT ── */
+    .result-wrap { text-align: center; }
+    .result-emoji { font-size: 4rem; margin-bottom: 10px; }
+    .result-title {
+      font-family: 'Space Grotesk', sans-serif; font-size: 2rem; font-weight: 700; color: var(--accent2);
+      margin-bottom: 8px;
+    }
+    .result-score {
+      font-size: 3.2rem; font-family: 'Space Grotesk', sans-serif; font-weight: 700; margin-bottom: 4px;
+    }
+    .result-sub { color: var(--muted); font-size: .9rem; margin-bottom: 28px; }
+    .stat-row {
+      display: flex; justify-content: center; gap: 24px; margin-bottom: 32px; flex-wrap: wrap;
+    }
+    .stat-box {
+      background: var(--card); border: 1.5px solid var(--border); border-radius: 12px;
+      padding: 16px 24px; min-width: 100px;
+    }
+    .stat-val { font-size: 1.5rem; font-family: 'Space Grotesk', sans-serif; font-weight: 700; }
+    .stat-lbl { font-size: .72rem; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; margin-top: 2px; }
+    .result-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .btn-outline {
+      background: transparent; border: 2px solid var(--border); border-radius: 10px; padding: 13px 26px;
+      color: var(--text); font-size: .95rem; font-family: 'Space Grotesk', sans-serif; font-weight: 600;
+      cursor: pointer; transition: border-color .2s;
+    }
+    .btn-outline:hover { border-color: var(--accent2); }
+    .btn-solid {
+      background: var(--accent); border: 2px solid var(--accent); border-radius: 10px; padding: 13px 26px;
+      color: #fff; font-size: .95rem; font-family: 'Space Grotesk', sans-serif; font-weight: 700;
+      cursor: pointer; transition: background .2s;
+    }
+    .btn-solid:hover { background: #6d48ef; }
+
+    /* review list */
+    .review { margin-top: 32px; text-align: left; }
+    .review-title { font-family: 'Space Grotesk', sans-serif; font-size: 1rem; font-weight: 700; margin-bottom: 14px; color: var(--muted); letter-spacing:.05em; }
+    .review-item { background: var(--card); border: 1.5px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 10px; }
+    .ri-q { font-size: .9rem; font-family: 'Space Grotesk', sans-serif; font-weight: 600; margin-bottom: 8px; }
+    .ri-tag { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: .72rem; font-weight: 700; margin-right: 6px; }
+    .ri-tag.ok  { background: #052e16; color: #86efac; }
+    .ri-tag.bad { background: #450a0a; color: #fca5a5; }
+    .ri-tag.skip{ background: #1c1917; color: #a8a29e; }
+    .ri-ans { font-size: .83rem; color: var(--muted); margin-top: 4px; }
+    .ri-ans span { color: var(--green); font-weight: 600; }
+
+    @media (max-width: 480px) {
+      .categories { grid-template-columns: 1fr 1fr; }
+      .q-text { font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════ HOME ══════════ -->
+<div id="screen-home" class="screen active">
+  <h1 class="home-title">Quiz Master</h1>
+  <p class="home-sub">Test your knowledge — 10 questions · 1 minute per question</p>
+  <p class="section-label">Choose Category</p>
+  <div class="categories" id="cat-grid"></div>
+  <button class="start-btn" id="start-btn">Start Quiz →</button>
+</div>
+
+<!-- ══════════ QUIZ ══════════ -->
+<div id="screen-quiz" class="screen">
+  <div class="quiz-header">
+    <div class="q-meta" id="q-meta">Q <span id="q-current">1</span> / 10</div>
+    <div class="progress-bar-wrap"><div class="progress-bar" id="progress-bar" style="width:10%"></div></div>
+    <div class="timer-ring-wrap">
+      <svg width="54" height="54" viewBox="0 0 54 54">
+        <circle class="timer-track" cx="27" cy="27" r="22"/>
+        <circle class="timer-arc"   cx="27" cy="27" r="22" id="timer-arc"/>
+      </svg>
+      <div class="timer-num" id="timer-num">60</div>
+    </div>
+  </div>
+
+  <div class="question-card">
+    <div class="q-number" id="q-number">QUESTION 1</div>
+    <div class="q-text"  id="q-text">Loading…</div>
+  </div>
+
+  <div class="options" id="options"></div>
+
+  <div class="quiz-bottom">
+    <div class="feedback-row">
+      <div class="feedback-text" id="feedback-text"></div>
+    </div>
+    <button class="next-btn" id="next-btn">Next →</button>
+  </div>
+</div>
+
+<!-- ══════════ RESULT ══════════ -->
+<div id="screen-result" class="screen">
+  <div class="result-wrap">
+    <div class="result-emoji" id="result-emoji">🎉</div>
+    <div class="result-title" id="result-title">Well Done!</div>
+    <div class="result-score" id="result-score">0 / 10</div>
+    <div class="result-sub"  id="result-sub">Category • Time used</div>
+    <div class="stat-row">
+      <div class="stat-box"><div class="stat-val" id="stat-correct">0</div><div class="stat-lbl">Correct</div></div>
+      <div class="stat-box"><div class="stat-val" id="stat-wrong">0</div><div class="stat-lbl">Wrong</div></div>
+      <div class="stat-box"><div class="stat-val" id="stat-skipped">0</div><div class="stat-lbl">Skipped</div></div>
+      <div class="stat-box"><div class="stat-val" id="stat-accuracy">0%</div><div class="stat-lbl">Accuracy</div></div>
+    </div>
+    <div class="result-actions">
+      <button class="btn-outline" id="btn-home">← Home</button>
+      <button class="btn-solid"   id="btn-retry">Retry Same</button>
+    </div>
+    <div class="review" id="review-list"></div>
+  </div>
+</div>
+
+<script>
+// ──────────────────────────────
+//  DATA — 10 questions per category
+// ──────────────────────────────
+const CATEGORIES = [
+  { id:'general',   icon:'🌍', label:'General'   },
+  { id:'science',   icon:'🔬', label:'Science'   },
+  { id:'history',   icon:'🏛️',  label:'History'   },
+  { id:'sports',    icon:'⚽', label:'Sports'    },
+  { id:'culture',   icon:'🎭', label:'Culture'   },
+  { id:'tech',      icon:'💻', label:'Tech'      },
+  { id:'geography', icon:'🗺️',  label:'Geography' },
+  { id:'movies',    icon:'🎬', label:'Movies'    },
+];
+
+const QUESTIONS = {
+  general: [
+    { q:"What is the capital of Australia?", opts:["Sydney","Melbourne","Canberra","Brisbane"], a:2 },
+    { q:"How many continents are on Earth?", opts:["5","6","7","8"], a:2 },
+    { q:"What gas do plants absorb from the atmosphere?", opts:["Oxygen","Nitrogen","Carbon Dioxide","Hydrogen"], a:2 },
+    { q:"Which planet is known as the Red Planet?", opts:["Venus","Mars","Jupiter","Saturn"], a:1 },
+    { q:"How many sides does a hexagon have?", opts:["5","6","7","8"], a:1 },
+    { q:"What is the largest ocean on Earth?", opts:["Atlantic","Indian","Arctic","Pacific"], a:3 },
+    { q:"Who wrote 'Romeo and Juliet'?", opts:["Charles Dickens","William Shakespeare","Mark Twain","Leo Tolstoy"], a:1 },
+    { q:"What is the chemical symbol for gold?", opts:["Go","Gd","Au","Ag"], a:2 },
+    { q:"How many hours are in a week?", opts:["144","168","196","172"], a:1 },
+    { q:"Which country has the largest population?", opts:["USA","India","China","Russia"], a:1 },
+  ],
+  science: [
+    { q:"What is the atomic number of Carbon?", opts:["4","6","8","12"], a:1 },
+    { q:"Which organ pumps blood through the body?", opts:["Lungs","Liver","Kidney","Heart"], a:3 },
+    { q:"What is the speed of light (approx)?", opts:["300,000 km/s","150,000 km/s","500,000 km/s","100,000 km/s"], a:0 },
+    { q:"DNA stands for?", opts:["Deoxyribonucleic Acid","Dextroribose Nucleic Acid","Dinucleic Acid","Deoxyribose Nitrogen Acid"], a:0 },
+    { q:"Which planet has the most moons?", opts:["Jupiter","Saturn","Uranus","Neptune"], a:1 },
+    { q:"What is H2O commonly known as?", opts:["Hydrogen","Water","Oxygen","Salt"], a:1 },
+    { q:"The powerhouse of the cell is?", opts:["Nucleus","Ribosome","Mitochondria","Chloroplast"], a:2 },
+    { q:"What is the boiling point of water in Celsius?", opts:["90°C","95°C","100°C","105°C"], a:2 },
+    { q:"Which gas makes up most of Earth's atmosphere?", opts:["Oxygen","Carbon Dioxide","Nitrogen","Argon"], a:2 },
+    { q:"What force keeps planets in orbit?", opts:["Magnetism","Gravity","Friction","Electrostatics"], a:1 },
+  ],
+  history: [
+    { q:"In which year did World War II end?", opts:["1943","1944","1945","1946"], a:2 },
+    { q:"Who was the first President of the USA?", opts:["John Adams","Thomas Jefferson","George Washington","Abraham Lincoln"], a:2 },
+    { q:"The Great Wall of China was primarily built to defend against?", opts:["Mongols","Romans","Persians","Arabs"], a:0 },
+    { q:"Which ancient wonder was located in Alexandria?", opts:["Colossus","Lighthouse","Hanging Gardens","Statue of Zeus"], a:1 },
+    { q:"The Renaissance began in which country?", opts:["France","England","Germany","Italy"], a:3 },
+    { q:"Who discovered America in 1492?", opts:["Vasco da Gama","Ferdinand Magellan","Christopher Columbus","John Cabot"], a:2 },
+    { q:"The Titanic sank in which year?", opts:["1910","1911","1912","1913"], a:2 },
+    { q:"Which empire was ruled by Julius Caesar?", opts:["Greek","Ottoman","Roman","Byzantine"], a:2 },
+    { q:"The French Revolution began in?", opts:["1776","1789","1799","1804"], a:1 },
+    { q:"Who was the first woman to win a Nobel Prize?", opts:["Rosalind Franklin","Marie Curie","Ada Lovelace","Florence Nightingale"], a:1 },
+  ],
+  sports: [
+    { q:"How many players are on a soccer team on the field?", opts:["9","10","11","12"], a:2 },
+    { q:"Which country won the FIFA World Cup in 2022?", opts:["Brazil","France","Germany","Argentina"], a:3 },
+    { q:"In which sport is the term 'love' used for zero?", opts:["Cricket","Tennis","Golf","Badminton"], a:1 },
+    { q:"How many rings are on the Olympic flag?", opts:["4","5","6","7"], a:1 },
+    { q:"Which sport uses a puck?", opts:["Polo","Hockey","Lacrosse","Curling"], a:1 },
+    { q:"How far is a marathon race in kilometres?", opts:["40","41","42.195","43"], a:2 },
+    { q:"Which country invented basketball?", opts:["USA","Canada","UK","Australia"], a:0 },
+    { q:"How many players are in a basketball team on court?", opts:["4","5","6","7"], a:1 },
+    { q:"In golf, what is one stroke under par called?", opts:["Eagle","Birdie","Bogey","Albatross"], a:1 },
+    { q:"Which country has won the most Cricket World Cup titles?", opts:["India","Pakistan","West Indies","Australia"], a:3 },
+  ],
+  culture: [
+    { q:"'Mona Lisa' was painted by?", opts:["Michelangelo","Rafael","Leonardo da Vinci","Caravaggio"], a:2 },
+    { q:"Which festival is known as the 'Festival of Lights'?", opts:["Holi","Eid","Diwali","Christmas"], a:2 },
+    { q:"What instrument does a pianist play?", opts:["Guitar","Violin","Piano","Flute"], a:2 },
+    { q:"Haiku poetry originated in which country?", opts:["China","Korea","Japan","Vietnam"], a:2 },
+    { q:"The 'Tango' dance originated in?", opts:["Spain","Cuba","Argentina","Brazil"], a:2 },
+    { q:"Sushi is a dish from?", opts:["China","Korea","Japan","Thailand"], a:2 },
+    { q:"Which religion follows the Quran?", opts:["Christianity","Judaism","Hinduism","Islam"], a:3 },
+    { q:"The 'Louvre' museum is in which city?", opts:["Rome","Madrid","Paris","Berlin"], a:2 },
+    { q:"Carnival of Rio is held in?", opts:["Argentina","Portugal","Brazil","Colombia"], a:2 },
+    { q:"'Odissi' is a classical dance form from which Indian state?", opts:["Kerala","Tamil Nadu","Odisha","West Bengal"], a:2 },
+  ],
+  tech: [
+    { q:"What does 'CPU' stand for?", opts:["Central Processing Unit","Computer Processing Utility","Core Processing Unit","Central Program Unit"], a:0 },
+    { q:"Who founded Apple Inc.?", opts:["Bill Gates","Elon Musk","Steve Jobs","Mark Zuckerberg"], a:2 },
+    { q:"HTML stands for?", opts:["Hyper Text Markup Language","High Text Machine Language","Hyper Transfer Markup Link","Hyper Tool Markup Language"], a:0 },
+    { q:"Which company developed the Android OS?", opts:["Apple","Microsoft","Google","Samsung"], a:2 },
+    { q:"What does 'URL' stand for?", opts:["Universal Resource Locator","Uniform Resource Locator","Unified Record Link","Universal Reference Link"], a:1 },
+    { q:"What is the most widely used programming language for web?", opts:["Python","Java","JavaScript","C++"], a:2 },
+    { q:"Who is the co-founder of Microsoft?", opts:["Steve Wozniak","Elon Musk","Bill Gates","Larry Page"], a:2 },
+    { q:"RAM stands for?", opts:["Read Access Memory","Random Access Memory","Read All Memory","Rapid Access Module"], a:1 },
+    { q:"What does 'Wi-Fi' primarily use to transmit data?", opts:["Infrared","Bluetooth","Radio Waves","Microwaves"], a:2 },
+    { q:"Which programming language is nicknamed 'the mother of all languages'?", opts:["Fortran","COBOL","C","Assembly"], a:2 },
+  ],
+  geography: [
+    { q:"What is the longest river in the world?", opts:["Amazon","Congo","Yangtze","Nile"], a:3 },
+    { q:"Which country has the most natural lakes?", opts:["Russia","USA","Brazil","Canada"], a:3 },
+    { q:"Mount Everest is located in which mountain range?", opts:["Alps","Andes","Himalayas","Rockies"], a:2 },
+    { q:"Which desert is the largest in the world?", opts:["Gobi","Sahara","Arabian","Antarctic"], a:3 },
+    { q:"What is the smallest country in the world?", opts:["Monaco","Nauru","San Marino","Vatican City"], a:3 },
+    { q:"Which continent has the most countries?", opts:["Asia","Europe","Africa","South America"], a:2 },
+    { q:"The Amazon rainforest is primarily in which country?", opts:["Colombia","Peru","Venezuela","Brazil"], a:3 },
+    { q:"Which ocean is the smallest?", opts:["Atlantic","Southern","Indian","Arctic"], a:3 },
+    { q:"What is the capital of Japan?", opts:["Osaka","Kyoto","Hiroshima","Tokyo"], a:3 },
+    { q:"The Sahara Desert is located in?", opts:["Asia","South America","North Africa","Australia"], a:2 },
+  ],
+  movies: [
+    { q:"Who directed 'The Dark Knight'?", opts:["Steven Spielberg","James Cameron","Christopher Nolan","Ridley Scott"], a:2 },
+    { q:"Which movie features the character 'Jack Sparrow'?", opts:["Gladiator","Pirates of the Caribbean","Troy","300"], a:1 },
+    { q:"'Titanic' (1997) was directed by?", opts:["Steven Spielberg","James Cameron","Peter Jackson","Martin Scorsese"], a:1 },
+    { q:"Which studio produces the Marvel Cinematic Universe?", opts:["Warner Bros","Disney/Marvel","Paramount","Universal"], a:1 },
+    { q:"Who played Iron Man in the MCU?", opts:["Chris Evans","Chris Hemsworth","Robert Downey Jr.","Jeremy Renner"], a:2 },
+    { q:"The animated film 'Spirited Away' was made by?", opts:["Disney","Pixar","Studio Ghibli","DreamWorks"], a:2 },
+    { q:"Which film won the first Oscar for Best Picture?", opts:["Wings","Ben-Hur","All Quiet on the Western Front","Cavalcade"], a:0 },
+    { q:"'Inception' stars which actor as the lead?", opts:["Brad Pitt","Matt Damon","Leonardo DiCaprio","Tom Hanks"], a:2 },
+    { q:"In 'The Lion King', what is Simba's father called?", opts:["Scar","Mufasa","Rafiki","Pumba"], a:1 },
+    { q:"Which movie has the famous line 'I'll be back'?", opts:["Predator","RoboCop","The Terminator","Total Recall"], a:2 },
+  ],
+};
+
+// ──────────────────────────────
+//  STATE
+// ──────────────────────────────
+let selectedCat = null;
+let currentQ    = 0;
+let score       = 0;
+let answered    = false;
+let timerSec    = 60;
+let timerInterval = null;
+let results     = [];   // {correct, chosen, answer}
+let shuffledQ   = [];
+let secondsUsed = [];
+
+// ──────────────────────────────
+//  CATEGORY GRID
+// ──────────────────────────────
+const catGrid = document.getElementById('cat-grid');
+CATEGORIES.forEach(cat => {
+  const btn = document.createElement('button');
+  btn.className = 'cat-btn';
+  btn.dataset.id = cat.id;
+  btn.innerHTML = `<div class="cat-icon">${cat.icon}</div>${cat.label}`;
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    selectedCat = cat.id;
+  });
+  catGrid.appendChild(btn);
+});
+
+// pre-select first
+catGrid.children[0].click();
+
+document.getElementById('start-btn').addEventListener('click', () => {
+  if (!selectedCat) return;
+  startQuiz();
+});
+
+// ──────────────────────────────
+//  QUIZ
+// ──────────────────────────────
+function shuffle(arr) { return [...arr].sort(() => Math.random() - .5); }
+
+function startQuiz() {
+  shuffledQ   = shuffle(QUESTIONS[selectedCat]).slice(0, 10);
+  currentQ    = 0;
+  score       = 0;
+  results     = [];
+  secondsUsed = [];
+  showScreen('quiz');
+  loadQuestion();
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+}
+
+function loadQuestion() {
+  answered = false;
+  timerSec = 60;
+
+  const q   = shuffledQ[currentQ];
+  const idx = currentQ;
+
+  document.getElementById('q-current').textContent = idx + 1;
+  document.getElementById('q-number').textContent  = `QUESTION ${idx + 1}`;
+  document.getElementById('q-text').textContent    = q.q;
+  document.getElementById('progress-bar').style.width = ((idx + 1) / 10 * 100) + '%';
+  document.getElementById('feedback-text').textContent = '';
+  document.getElementById('feedback-text').className  = 'feedback-text';
+  document.getElementById('next-btn').style.display   = 'none';
+
+  const opts = document.getElementById('options');
+  opts.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = `<span class="opt-letter">${letters[i]}</span>${opt}`;
+    btn.addEventListener('click', () => handleAnswer(i));
+    opts.appendChild(btn);
+  });
+
+  startTimer();
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  updateTimer(60);
+  timerInterval = setInterval(() => {
+    timerSec--;
+    updateTimer(timerSec);
+    if (timerSec <= 0) {
+      clearInterval(timerInterval);
+      if (!answered) timeUp();
+    }
+  }, 1000);
+}
+
+function updateTimer(sec) {
+  const arc = document.getElementById('timer-arc');
+  const num = document.getElementById('timer-num');
+  const circumference = 138;
+  const offset = circumference - (sec / 60) * circumference;
+  arc.style.strokeDashoffset = offset;
+  arc.style.stroke = sec > 20 ? 'var(--accent2)' : sec > 10 ? 'var(--yellow)' : 'var(--red)';
+  num.textContent  = sec;
+  num.style.color  = sec > 10 ? 'var(--text)' : 'var(--red)';
+}
+
+function handleAnswer(chosen) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timerInterval);
+
+  const q       = shuffledQ[currentQ];
+  const correct = q.a;
+  const btns    = document.querySelectorAll('.opt-btn');
+  const used    = 60 - timerSec;
+  secondsUsed.push(used);
+
+  btns.forEach((b, i) => {
+    b.disabled = true;
+    if (i === correct) b.classList.add('correct');
+    else if (i === chosen) b.classList.add('wrong');
+  });
+
+  const fb = document.getElementById('feedback-text');
+  if (chosen === correct) {
+    score++;
+    fb.textContent = '✓ Correct!';
+    fb.className   = 'feedback-text ok';
+    results.push({ correct: true, chosen, answer: correct, q: q.q, opts: q.opts });
+  } else {
+    fb.textContent = '✗ Wrong!';
+    fb.className   = 'feedback-text bad';
+    results.push({ correct: false, chosen, answer: correct, q: q.q, opts: q.opts });
+  }
+
+  document.getElementById('next-btn').style.display = 'inline-block';
+}
+
+function timeUp() {
+  answered = true;
+  const q    = shuffledQ[currentQ];
+  const btns = document.querySelectorAll('.opt-btn');
+  btns.forEach((b, i) => { b.disabled = true; if (i === q.a) b.classList.add('correct'); });
+  const fb = document.getElementById('feedback-text');
+  fb.textContent = '⏰ Time\'s up!';
+  fb.className   = 'feedback-text bad';
+  results.push({ correct: false, chosen: -1, answer: q.a, q: q.q, opts: q.opts });
+  secondsUsed.push(60);
+  document.getElementById('next-btn').style.display = 'inline-block';
+}
+
+document.getElementById('next-btn').addEventListener('click', () => {
+  currentQ++;
+  if (currentQ >= 10) { showResult(); }
+  else { loadQuestion(); }
+});
+
+// ──────────────────────────────
+//  RESULT
+// ──────────────────────────────
+function showResult() {
+  clearInterval(timerInterval);
+  const cat      = CATEGORIES.find(c => c.id === selectedCat);
+  const correct  = results.filter(r => r.correct).length;
+  const wrong    = results.filter(r => !r.correct && r.chosen !== -1).length;
+  const skipped  = results.filter(r => r.chosen === -1).length;
+  const accuracy = Math.round((correct / 10) * 100);
+  const totalSec = secondsUsed.reduce((a, b) => a + b, 0);
+  const avgSec   = Math.round(totalSec / 10);
+
+  // emoji & title
+  let emoji = '🎉', title = 'Outstanding!';
+  if (accuracy < 40)      { emoji = '😅'; title = 'Keep Practicing!'; }
+  else if (accuracy < 60) { emoji = '🙂'; title = 'Not Bad!'; }
+  else if (accuracy < 80) { emoji = '👍'; title = 'Well Done!'; }
+
+  document.getElementById('result-emoji').textContent   = emoji;
+  document.getElementById('result-title').textContent   = title;
+  document.getElementById('result-score').textContent   = `${correct} / 10`;
+  document.getElementById('result-sub').textContent     = `${cat.icon} ${cat.label} · Avg ${avgSec}s per question`;
+  document.getElementById('stat-correct').textContent   = correct;
+  document.getElementById('stat-wrong').textContent     = wrong;
+  document.getElementById('stat-skipped').textContent   = skipped;
+  document.getElementById('stat-accuracy').textContent  = accuracy + '%';
+
+  // review
+  const list = document.getElementById('review-list');
+  list.innerHTML = '<div class="review-title">QUESTION REVIEW</div>';
+  results.forEach((r, i) => {
+    const tag  = r.correct ? '<span class="ri-tag ok">✓ Correct</span>' :
+                 r.chosen === -1 ? '<span class="ri-tag skip">⏰ Skipped</span>' :
+                 '<span class="ri-tag bad">✗ Wrong</span>';
+    const ans  = r.correct ? '' : `<div class="ri-ans">Correct answer: <span>${r.opts[r.answer]}</span></div>`;
+    list.innerHTML += `
+      <div class="review-item">
+        <div class="ri-q">Q${i+1}. ${r.q}</div>
+        ${tag}
+        ${ans}
+      </div>`;
+  });
+
+  showScreen('result');
+}
+
+document.getElementById('btn-home').addEventListener('click', () => { clearInterval(timerInterval); showScreen('home'); });
+document.getElementById('btn-retry').addEventListener('click', () => { startQuiz(); });
+</script>
+</body>
+</html>
